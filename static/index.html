@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0e17">
+<title>PhotoVault</title>
+<style>
+:root{--bg:#0a0e17;--bg2:#111827;--bg3:#1e293b;--accent:#8b5cf6;--green:#10b981;--red:#ef4444;--yellow:#f59e0b;--cyan:#06b6d4;--text:#e2e8f0;--text2:#94a3b8;--border:#334155}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;min-height:100dvh;overflow-x:hidden}
+/* Auth */
+.auth-wrap{display:flex;align-items:center;justify-content:center;min-height:100vh;min-height:100dvh;padding:1rem}
+.auth-card{background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:2rem;width:100%;max-width:400px}
+.auth-card h1{font-size:1.4rem;margin-bottom:.2rem;background:linear-gradient(135deg,var(--accent),var(--cyan));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.auth-card .subtitle{color:var(--text2);font-size:.85rem;margin-bottom:1.25rem}
+.setup-badge{display:inline-block;background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.3);color:var(--green);font-size:.7rem;padding:.15rem .45rem;border-radius:4px;font-weight:600;margin-bottom:1rem}
+.setup-info{background:rgba(139,92,246,.08);border:1px solid rgba(139,92,246,.15);border-radius:8px;padding:.6rem .8rem;font-size:.8rem;color:var(--text2);margin-bottom:1rem;line-height:1.4}
+.setup-info strong{color:var(--accent)}
+.auth-field{margin-bottom:.75rem}
+.auth-field label{display:block;font-size:.75rem;color:var(--text2);margin-bottom:.2rem}
+.auth-field input{width:100%;padding:.55rem .8rem;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:.9rem}
+.auth-field input:focus{outline:none;border-color:var(--accent)}
+.auth-btn{width:100%;padding:.6rem;background:var(--accent);color:#fff;border:none;border-radius:8px;font-size:.9rem;font-weight:600;cursor:pointer;margin-top:.4rem}
+.auth-btn:hover{background:#7c3aed}
+.auth-btn:disabled{opacity:.5}
+.auth-error{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.2);border-radius:8px;padding:.5rem .8rem;color:var(--red);font-size:.8rem;margin-bottom:.75rem;display:none}
+.auth-link{text-align:center;margin-top:.75rem;font-size:.8rem;color:var(--text2)}
+.auth-link a{color:var(--accent);text-decoration:none;cursor:pointer}
+/* App layout */
+.app{display:none;height:100vh;height:100dvh;flex-direction:column}
+.app.active{display:flex}
+.nav{background:var(--bg2);border-bottom:1px solid var(--border);padding:.5rem .75rem;display:flex;align-items:center;gap:.5rem;flex-shrink:0;z-index:20}
+.nav-brand{font-size:1.1rem;font-weight:700;background:linear-gradient(135deg,var(--accent),var(--cyan));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.nav-tabs{display:flex;gap:.25rem;flex:1;justify-content:center}
+.nav-tab{padding:.35rem .6rem;border:none;border-radius:6px;background:transparent;color:var(--text2);font-size:.8rem;cursor:pointer;transition:all .15s}
+.nav-tab:hover{color:var(--text)}
+.nav-tab.active{background:var(--accent);color:#fff}
+.nav-btn{padding:.35rem .6rem;border:1px solid var(--border);border-radius:6px;background:var(--bg3);color:var(--text);cursor:pointer;font-size:.8rem;transition:all .15s}
+.nav-btn:hover{background:var(--accent);border-color:var(--accent);color:#fff}
+.user-menu{position:relative}
+.user-btn{display:flex;align-items:center;gap:.3rem;padding:.3rem .5rem;border:1px solid var(--border);border-radius:6px;background:var(--bg3);color:var(--text2);cursor:pointer;font-size:.75rem}
+.user-dropdown{position:absolute;right:0;top:110%;background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:.4rem;min-width:160px;z-index:50;display:none;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+.user-dropdown.open{display:block}
+.user-dropdown-item{padding:.35rem .6rem;border-radius:5px;font-size:.8rem;cursor:pointer;color:var(--text2);display:flex;align-items:center;gap:.4rem}
+.user-dropdown-item:hover{background:var(--bg3);color:var(--text)}
+.user-dropdown-item.danger{color:var(--red)}
+.user-role{font-size:.6rem;padding:.05rem .25rem;border-radius:3px;background:rgba(139,92,246,.15);color:var(--accent);font-weight:600}
+/* Main content */
+.main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+/* Gallery */
+.gallery-header{padding:.75rem;display:flex;justify-content:space-between;align-items:center}
+.gallery-header h2{font-size:1rem}
+.gallery-header .count{font-size:.75rem;color:var(--text2)}
+.gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:3px;padding:0 3px 3px}
+@media(min-width:600px){.gallery-grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}}
+@media(min-width:1024px){.gallery-grid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}}
+.photo-cell{position:relative;aspect-ratio:1;overflow:hidden;cursor:pointer;background:var(--bg3)}
+.photo-cell img{width:100%;height:100%;object-fit:cover;transition:transform .2s}
+.photo-cell:hover img{transform:scale(1.03)}
+.photo-cell .fav{position:absolute;top:4px;right:4px;font-size:.85rem;opacity:.8;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
+.photo-cell .select-check{position:absolute;top:4px;left:4px;width:22px;height:22px;border-radius:50%;border:2px solid #fff;background:rgba(0,0,0,.4);display:none;align-items:center;justify-content:center;font-size:.7rem;color:#fff}
+.selecting .photo-cell .select-check{display:flex}
+.photo-cell.selected .select-check{background:var(--accent);border-color:var(--accent)}
+/* Timeline */
+.timeline{padding:.75rem}
+.timeline-year{margin-bottom:1rem}
+.timeline-year h3{font-size:.9rem;color:var(--accent);margin-bottom:.3rem;cursor:pointer}
+.timeline-months{display:flex;flex-wrap:wrap;gap:.3rem;margin-left:.5rem}
+.timeline-month{padding:.2rem .5rem;border-radius:4px;font-size:.75rem;background:var(--bg3);color:var(--text2);cursor:pointer}
+.timeline-month:hover{background:var(--accent);color:#fff}
+.timeline-month.active{background:var(--accent);color:#fff}
+/* Lightbox */
+.lightbox{position:fixed;inset:0;background:rgba(0,0,0,.95);z-index:100;display:none;flex-direction:column}
+.lightbox.active{display:flex}
+.lightbox-top{display:flex;justify-content:space-between;align-items:center;padding:.5rem .75rem;color:#fff}
+.lightbox-top .info{font-size:.8rem;color:var(--text2)}
+.lightbox-close{background:none;border:none;color:#fff;font-size:1.5rem;cursor:pointer;padding:.25rem}
+.lightbox-img{flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:pan-y pinch-zoom}
+.lightbox-img img{max-width:100%;max-height:100%;object-fit:contain}
+.lightbox-nav{display:flex;justify-content:space-between;padding:.5rem 1rem;gap:.5rem}
+.lightbox-nav button{background:rgba(255,255,255,.1);border:none;color:#fff;padding:.4rem 1rem;border-radius:6px;font-size:.85rem;cursor:pointer}
+.lightbox-nav button:hover{background:rgba(255,255,255,.2)}
+.lightbox-actions{display:flex;gap:.5rem;padding:.5rem .75rem;justify-content:center;flex-wrap:wrap}
+.lightbox-action{background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:.3rem .6rem;color:var(--text2);font-size:.75rem;cursor:pointer}
+.lightbox-action:hover{border-color:var(--accent);color:var(--accent)}
+/* Upload */
+.upload-area{padding:1.5rem;text-align:center}
+.upload-drop{border:2px dashed var(--border);border-radius:12px;padding:3rem 1rem;margin-bottom:1rem;cursor:pointer;transition:all .2s}
+.upload-drop:hover,.upload-drop.dragover{border-color:var(--accent);background:rgba(139,92,246,.05)}
+.upload-drop .icon{font-size:2.5rem;margin-bottom:.5rem}
+.upload-drop p{color:var(--text2);font-size:.85rem}
+.upload-preview{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:.5rem;margin-bottom:1rem}
+.upload-thumb{aspect-ratio:1;border-radius:6px;overflow:hidden;position:relative;background:var(--bg3)}
+.upload-thumb img{width:100%;height:100%;object-fit:cover}
+.upload-thumb .remove{position:absolute;top:2px;right:2px;background:rgba(239,68,68,.8);color:#fff;border:none;border-radius:50%;width:18px;height:18px;font-size:.7rem;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.upload-btn{padding:.6rem 1.5rem;background:var(--accent);color:#fff;border:none;border-radius:8px;font-size:.9rem;font-weight:600;cursor:pointer}
+.upload-btn:disabled{opacity:.5}
+.upload-progress{margin-top:.75rem;font-size:.8rem;color:var(--text2)}
+/* Albums */
+.album-list{padding:.75rem}
+.album-card{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:.75rem;margin-bottom:.5rem;display:flex;align-items:center;gap:.75rem;cursor:pointer;transition:all .15s}
+.album-card:hover{border-color:var(--accent)}
+.album-cover{width:60px;height:60px;border-radius:6px;overflow:hidden;background:var(--bg3);flex-shrink:0}
+.album-cover img{width:100%;height:100%;object-fit:cover}
+.album-info{flex:1}
+.album-info h3{font-size:.9rem;margin-bottom:.15rem}
+.album-info p{font-size:.75rem;color:var(--text2)}
+/* Modal */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:90;display:none;align-items:center;justify-content:center;padding:1rem}
+.modal-overlay.active{display:flex}
+.modal{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:1.25rem;width:100%;max-width:450px;max-height:80vh;overflow-y:auto}
+.modal h2{font-size:1rem;margin-bottom:.75rem}
+.modal-field{margin-bottom:.6rem}
+.modal-field label{display:block;font-size:.75rem;color:var(--text2);margin-bottom:.15rem}
+.modal-field input,.modal-field textarea,.modal-field select{width:100%;padding:.4rem .6rem;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:.85rem}
+.modal-actions{display:flex;gap:.5rem;justify-content:flex-end;margin-top:.75rem}
+.empty{text-align:center;padding:4rem 2rem;color:var(--text2)}
+.empty-icon{font-size:3rem;margin-bottom:.75rem}
+.stats-bar{display:flex;gap:1rem;padding:.75rem;font-size:.75rem;color:var(--text2)}
+.stats-bar span{display:flex;align-items:center;gap:.25rem}
+.select-bar{display:none;padding:.5rem .75rem;background:var(--bg2);border-bottom:1px solid var(--border);align-items:center;gap:.5rem;font-size:.8rem}
+.select-bar.active{display:flex}
+.select-bar .count{color:var(--accent);font-weight:600}
+</style>
+</head>
+<body>
+<div class="auth-wrap" id="authScreen">
+  <div class="auth-card">
+    <h1>&#x1F4F7; PhotoVault</h1>
+    <p class="subtitle">Self-hosted photo storage</p>
+    <div id="setupBadge" class="setup-badge" style="display:none">✨ First Run Setup</div>
+    <div id="setupInfo" class="setup-info" style="display:none">Welcome! Create your <strong>admin account</strong> to get started. This first account will have full control over the server, including user management. You can invite others to create their own accounts afterwards.</div>
+    <div id="authError" class="auth-error"></div>
+    <div id="loginForm">
+      <div class="auth-field"><label>Username</label><input type="text" id="loginUser" autocapitalize="off" onkeydown="if(event.key==='Enter')doLogin()"></div>
+      <div class="auth-field"><label>Password</label><input type="password" id="loginPass" onkeydown="if(event.key==='Enter')doLogin()"></div>
+      <button class="auth-btn" id="loginBtn" onclick="doLogin()">Sign In</button>
+      <p class="auth-link">New here? <a onclick="showRegister()">Create account</a></p>
+    </div>
+    <div id="registerForm" style="display:none">
+      <div class="auth-field"><label>Username</label><input type="text" id="regUser" autocapitalize="off"></div>
+      <div class="auth-field"><label>Display Name (optional)</label><input type="text" id="regName" placeholder="How should we call you?"></div>
+      <div class="auth-field"><label>Email (optional)</label><input type="email" id="regEmail"></div>
+      <div class="auth-field"><label>Password</label><input type="password" id="regPass"></div>
+      <div class="auth-field"><label>Confirm</label><input type="password" id="regPass2" onkeydown="if(event.key==='Enter')doRegister()"></div>
+      <button class="auth-btn" id="regBtn" onclick="doRegister()">Create Account</button>
+      <p class="auth-link"><a onclick="showLogin()">Sign in</a></p>
+    </div>
+  </div>
+</div>
+
+<div class="app" id="appScreen">
+  <div class="nav">
+    <div class="nav-brand">&#x1F4F7; PhotoVault</div>
+    <div class="nav-tabs">
+      <button class="nav-tab active" onclick="switchTab('photos')">&#x1F4F7; Photos</button>
+      <button class="nav-tab" onclick="switchTab('albums')">&#x1F4BC; Albums</button>
+      <button class="nav-tab" onclick="switchTab('upload')">&#x2B06; Upload</button>
+      <button class="nav-tab" onclick="switchTab('timeline')">&#x1F4C5; Timeline</button>
+    </div>
+    <button class="nav-btn" id="selectModeBtn" onclick="toggleSelectMode()">&#x2611;</button>
+    <div class="user-menu">
+      <button class="user-btn" onclick="toggleUserMenu()"><span id="userName">User</span><span class="user-role" id="userRole" style="display:none"></span>&#x25BE;</button>
+      <div class="user-dropdown" id="userDropdown">
+        <div class="user-dropdown-item" onclick="showProfileModal()">&#x1F464; Profile</div>
+        <div class="user-dropdown-item" id="adminLink" onclick="showAdminModal()" style="display:none">&#x1F4CA; Admin</div>
+        <div class="user-dropdown-item danger" onclick="doLogout()">&#x1F6AA; Sign Out</div>
+      </div>
+    </div>
+  </div>
+  <div class="select-bar" id="selectBar">
+    <span class="count" id="selectCount">0 selected</span>
+    <button class="nav-btn" onclick="addSelectedToAlbum()">&#x1F4BC; Album</button>
+    <button class="nav-btn" onclick="favoriteSelected()">&#x2B50; Fav</button>
+    <button class="nav-btn" style="color:var(--red)" onclick="deleteSelected()">&#x1F5D1; Delete</button>
+    <button class="nav-btn" onclick="toggleSelectMode()">&#x2715;</button>
+  </div>
+  <div class="main" id="mainContent"></div>
+</div>
+
+<div class="lightbox" id="lightbox">
+  <div class="lightbox-top">
+    <div class="info" id="lbInfo"></div>
+    <button class="lightbox-close" onclick="closeLightbox()">&times;</button>
+  </div>
+  <div class="lightbox-img" id="lbImg"></div>
+  <div class="lightbox-actions" id="lbActions"></div>
+  <div class="lightbox-nav">
+    <button onclick="lbNav(-1)">&#x25C0; Prev</button>
+    <button onclick="lbNav(1)">Next &#x25B6;</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="albumModal">
+  <div class="modal">
+    <h2 id="albumModalTitle">Add to Album</h2>
+    <div id="albumModalContent"></div>
+    <div class="modal-actions"><button class="nav-btn" onclick="closeAlbumModal()">Close</button></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="profileModal">
+  <div class="modal">
+    <h2>&#x1F464; Profile</h2>
+    <div class="modal-field"><label>Display Name</label><input type="text" id="profileName"></div>
+    <div class="modal-field"><label>Email</label><input type="email" id="profileEmail"></div>
+    <div class="modal-actions"><button class="nav-btn" onclick="closeProfileModal()">Cancel</button><button class="auth-btn" style="width:auto" onclick="saveProfile()">Save</button></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="adminModal">
+  <div class="modal" style="max-width:700px">
+    <h2>&#x1F4CA; Admin</h2>
+    <div id="adminContent"></div>
+    <div class="modal-actions"><button class="nav-btn" onclick="closeAdminModal()">Close</button></div>
+  </div>
+</div>
+
+<input type="file" id="fileInput" multiple accept="image/*" style="display:none" onchange="handleFiles(this.files)">
+
+<script>
+const API=window.location.pathname.replace(/\/$/,'').replace(/\/index\.html$/,'')||'';
+let token=localStorage.getItem('pv_token')||'',currentUser=null;
+let photos=[],albums=[],currentTab='photos',selectMode=false,selected=new Set();
+let lbIndex=-1,lbPhotos=[];
+
+function headers(){return{Authorization:'Bearer '+token}}
+async function api(path,opts){const r=await fetch(API+path,{...opts,headers:{...headers(),...(opts?.headers||{})}});if(r.status===401){token='';localStorage.removeItem('pv_token');showAuth();return null}return r.json()}
+
+function showAuth(){document.getElementById('authScreen').style.display='flex';document.getElementById('appScreen').classList.remove('active')}
+function showApp(){document.getElementById('authScreen').style.display='none';document.getElementById('appScreen').classList.add('active')}
+function showLogin(){document.getElementById('loginForm').style.display='block';document.getElementById('registerForm').style.display='none';document.getElementById('authError').style.display='none';document.getElementById('setupBadge').style.display='none';document.getElementById('setupInfo').style.display='none'}
+function showRegister(){document.getElementById('loginForm').style.display='none';document.getElementById('registerForm').style.display='block';document.getElementById('authError').style.display='none'}
+function showAuthError(m){const e=document.getElementById('authError');e.textContent=m;e.style.display='block'}
+
+async function doLogin(){
+  const u=document.getElementById('loginUser').value.trim(),p=document.getElementById('loginPass').value;
+  if(!u||!p)return showAuthError('Enter username and password');
+  document.getElementById('loginBtn').disabled=true;
+  const r=await fetch(API+'/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u,password:p})});
+  const d=await r.json();document.getElementById('loginBtn').disabled=false;
+  if(d.error)return showAuthError(d.error);
+  token=d.token;currentUser=d.user;localStorage.setItem('pv_token',token);initApp();
+}
+async function doRegister(){
+  const u=document.getElementById('regUser').value.trim().toLowerCase(),p=document.getElementById('regPass').value,p2=document.getElementById('regPass2').value;
+  if(!u||!p)return showAuthError('Username and password required');
+  if(p!==p2)return showAuthError('Passwords do not match');
+  if(p.length<6)return showAuthError('Password must be at least 6 characters');
+  document.getElementById('regBtn').disabled=true;
+  const r=await fetch(API+'/api/auth/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u,email:document.getElementById('regEmail').value,display_name:document.getElementById('regName')?.value||u,password:p})});
+  const d=await r.json();document.getElementById('regBtn').disabled=false;
+  if(d.error)return showAuthError(d.error);
+  token=d.token;currentUser=d.user;localStorage.setItem('pv_token',token);initApp();
+}
+function doLogout(){token='';currentUser=null;localStorage.removeItem('pv_token');showAuth()}
+async function checkAuth(){
+  if(!token){showAuth();checkFirstRun();return}
+  const d=await api('/api/auth/me');if(d&&d.username){currentUser=d;initApp()}else{showAuth();checkFirstRun()}
+}
+
+async function checkFirstRun(){
+  try{
+    const r=await fetch(API+'/api/status');const d=await r.json();
+    if(d.user_count===0){
+      document.getElementById('setupBadge').style.display='inline-block';
+      document.getElementById('setupInfo').style.display='block';
+      showRegister();
+    }
+  }catch(e){}
+}
+
+function updateUserUI(){
+  if(!currentUser)return;
+  document.getElementById('userName').textContent=currentUser.display_name||currentUser.username;
+  const r=document.getElementById('userRole');
+  if(currentUser.role==='admin'){r.textContent='admin';r.style.display='inline';document.getElementById('adminLink').style.display='block'}
+  else{r.style.display='none';document.getElementById('adminLink').style.display='none'}
+}
+function initApp(){showApp();updateUserUI();loadData()}
+
+async function loadData(){await Promise.all([loadPhotos(),loadAlbums()]);renderTab()}
+
+async function loadPhotos(filter=''){
+  const url=filter||'/api/photos?limit=500';
+  const d=await api(url);if(!d)return;
+  photos=d.photos||d||[];
+  if(d.total!==undefined)document.getElementById('mainContent').dataset.total=d.total;
+}
+async function loadAlbums(){const d=await api('/api/albums');if(d)albums=d}
+
+function switchTab(t){
+  currentTab=t;
+  document.querySelectorAll('.nav-tab').forEach(b=>b.classList.toggle('active',b.textContent.toLowerCase().includes(t)));
+  renderTab();
+}
+
+function renderTab(){
+  const c=document.getElementById('mainContent');
+  if(currentTab==='photos')renderGallery(c);
+  else if(currentTab==='albums')renderAlbums(c);
+  else if(currentTab==='upload')renderUpload(c);
+  else if(currentTab==='timeline')renderTimeline(c);
+}
+
+function renderGallery(c){
+  if(!photos.length){c.innerHTML='<div class="empty"><div class="empty-icon">&#x1F4F7;</div><p>No photos yet. Upload some!</p></div>';return}
+  let html='<div class="gallery-header"><h2>Photos</h2><span class="count">'+photos.length+' photos</span></div>';
+  html+='<div class="gallery-grid'+(selectMode?' selecting':'')+'">';
+  photos.forEach(p=>{
+    const sel=selected.has(p.id)?' selected':'';
+    html+='<div class="photo-cell'+sel+'" data-id="'+p.id+'" onclick="photoClick('+p.id+')">';
+    html+='<img src="'+API+'/api/photos/'+p.id+'/thumb/sm" loading="lazy" alt="">';
+    if(p.favorite)html+='<span class="fav">&#x2B50;</span>';
+    html+='<div class="select-check">'+(selected.has(p.id)?'&#x2713;':'')+'</div>';
+    html+='</div>';
+  });
+  html+='</div>';
+  c.innerHTML=html;
+}
+
+function renderAlbums(c){
+  let html='<div class="gallery-header"><h2>Albums</h2><button class="nav-btn" onclick="createAlbumPrompt()">+ New</button></div>';
+  if(!albums.length){c.innerHTML=html+'<div class="empty"><div class="empty-icon">&#x1F4BC;</div><p>No albums yet</p></div>';return}
+  html+='<div class="album-list">';
+  albums.forEach(a=>{
+    const coverUrl=a.cover_id?API+'/api/photos/'+a.cover_id+'/thumb/sm':'';
+    html+='<div class="album-card" onclick="viewAlbum(\''+escHtml(a.name)+'\')">';
+    html+='<div class="album-cover">'+(coverUrl?'<img src="'+coverUrl+'" loading="lazy">':'')+'</div>';
+    html+='<div class="album-info"><h3>'+escHtml(a.name)+'</h3><p>'+(a.photo_count||0)+' photos</p></div></div>';
+  });
+  html+='</div>';
+  c.innerHTML=html;
+}
+
+function renderUpload(c){
+  c.innerHTML='<div class="upload-area"><div class="upload-drop" id="uploadDrop" onclick="document.getElementById(\'fileInput\').click()"><div class="icon">&#x1F4F7;</div><p>Tap to select photos or drag & drop</p><p style="font-size:.7rem;margin-top:.25rem">JPG, PNG, HEIC, WebP, GIF</p></div><div class="upload-preview" id="uploadPreview"></div><button class="upload-btn" id="uploadBtn" onclick="doUpload()" disabled>Upload</button><div class="upload-progress" id="uploadProgress"></div></div>';
+  const drop=document.getElementById('uploadDrop');
+  drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('dragover')});
+  drop.addEventListener('dragleave',()=>drop.classList.remove('dragover'));
+  drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('dragover');handleFiles(e.dataTransfer.files)});
+  uploadFiles=[];
+  uploadPreviews={};
+}
+
+let uploadFiles=[],uploadPreviews={};
+function handleFiles(files){
+  if(!files||!files.length)return;
+  const preview=document.getElementById('uploadPreview');
+  for(const f of files){
+    if(!f.type.startsWith('image/'))continue;
+    uploadFiles.push(f);
+    const idx=uploadFiles.length-1;
+    const reader=new FileReader();
+    reader.onload=e=>{
+      uploadPreviews[idx]=e.target.result;
+      preview.innerHTML+='<div class="upload-thumb" id="ut'+idx+'"><img src="'+e.target.result+'"><button class="remove" onclick="removeUpload('+idx+')">&times;</button></div>';
+      document.getElementById('uploadBtn').disabled=false;
+    };
+    reader.readAsDataURL(f);
+  }
+}
+function removeUpload(idx){uploadFiles[idx]=null;const el=document.getElementById('ut'+idx);if(el)el.remove();if(!uploadFiles.filter(f=>f).length)document.getElementById('uploadBtn').disabled=true}
+
+async function doUpload(){
+  if(!uploadFiles.filter(f=>f).length)return;
+  const btn=document.getElementById('uploadBtn');
+  btn.disabled=true;btn.textContent='Uploading...';
+  const prog=document.getElementById('uploadProgress');
+  let uploaded=0,failed=0;
+  for(const f of uploadFiles){
+    if(!f)continue;
+    prog.textContent='Uploading '+(uploaded+1)+' of '+uploadFiles.filter(x=>x).length+'...';
+    const fd=new FormData();fd.append('files',f);
+    try{
+      const r=await fetch(API+'/api/photos/upload',{method:'POST',headers:{Authorization:'Bearer '+token},body:fd});
+      const d=await r.json();
+      if(d.results)uploaded+=d.results.filter(r=>!r.error).length;
+      else failed++;
+    }catch(e){failed++}
+  }
+  prog.textContent='Done! '+uploaded+' uploaded'+(failed?', '+failed+' failed':'');
+  btn.textContent='Upload';btn.disabled=true;
+  uploadFiles=[];uploadPreviews={};
+  document.getElementById('uploadPreview').innerHTML='';
+  setTimeout(()=>{loadData()},500);
+}
+
+async function renderTimeline(c){
+  const tl=await api('/api/timeline');if(!tl)return;
+  let html='<div class="gallery-header"><h2>Timeline</h2></div><div class="timeline">';
+  const years=Object.keys(tl).sort().reverse();
+  years.forEach(y=>{
+    html+='<div class="timeline-year"><h3 onclick="filterYear(\''+y+'\')">'+y+' ('+Object.values(tl[y]).reduce((a,b)=>a+b,0)+')</h3><div class="timeline-months">';
+    const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    for(let m=1;m<=12;m++){
+      const ms=String(m).padStart(2,'0');
+      if(tl[y][ms])html+='<div class="timeline-month" onclick="filterMonth(\''+y+'\',\''+ms+'\')">'+months[m-1]+' ('+tl[y][ms]+')</div>';
+    }
+    html+='</div></div>';
+  });
+  html+='</div>';
+  c.innerHTML=html;
+}
+
+async function filterYear(y){await loadPhotos('/api/photos?year='+y+'&limit=500');currentTab='photos';renderTab()}
+async function filterMonth(y,m){await loadPhotos('/api/photos?year='+y+'&month='+m+'&limit=500');currentTab='photos';renderTab()}
+
+async function viewAlbum(name){
+  await loadPhotos('/api/photos?album='+encodeURIComponent(name)+'&limit=500');
+  currentTab='photos';renderTab();
+}
+
+function photoClick(id){
+  if(selectMode){
+    if(selected.has(id))selected.delete(id);else selected.add(id);
+    document.getElementById('selectCount').textContent=selected.size+' selected';
+    renderTab();
+  }else{
+    openLightbox(id);
+  }
+}
+
+function toggleSelectMode(){
+  selectMode=!selectMode;selected.clear();
+  document.getElementById('selectBar').classList.toggle('active',selectMode);
+  document.getElementById('selectCount').textContent='0 selected';
+  renderTab();
+}
+
+function openLightbox(id){
+  lbPhotos=photos;lbIndex=photos.findIndex(p=>p.id===id);if(lbIndex<0)return;
+  showLightbox();
+}
+function showLightbox(){
+  if(lbIndex<0||lbIndex>=lbPhotos.length)return;
+  const p=lbPhotos[lbIndex];
+  document.getElementById('lightbox').classList.add('active');
+  document.getElementById('lbInfo').textContent=(p.original_filename||'')+' — '+(p.date_taken?p.date_taken.slice(0,10):'');
+  document.getElementById('lbImg').innerHTML='<img src="'+API+'/api/photos/'+p.id+'/thumb/lg" alt="">';
+  document.getElementById('lbActions').innerHTML=
+    '<button class="lightbox-action" onclick="toggleFav('+p.id+')">'+(p.favorite?'&#x2B50; Unfav':'&#x2606; Fav')+'</button>'+
+    '<button class="lightbox-action" onclick="downloadPhoto('+p.id+')">&#x1F4E5; Download</button>'+
+    '<button class="lightbox-action" onclick="deletePhoto('+p.id+')">&#x1F5D1; Delete</button>'+
+    '<a class="lightbox-action" href="'+API+'/api/photos/'+p.id+'/full" target="_blank">&#x1F50D; Full</a>';
+}
+function closeLightbox(){document.getElementById('lightbox').classList.remove('active')}
+function lbNav(dir){lbIndex=Math.max(0,Math.min(lbPhotos.length-1,lbIndex+dir));showLightbox()}
+
+async function toggleFav(id){
+  const p=photos.find(x=>x.id===id);if(!p)return;
+  await api('/api/photos/'+id,{method:'PATCH',body:JSON.stringify({favorite:!p.favorite})});
+  p.favorite=!p.favorite;
+  if(document.getElementById('lightbox').classList.contains('active'))showLightbox();
+  else renderTab();
+}
+async function deletePhoto(id){if(!confirm('Delete this photo?'))return;await api('/api/photos/'+id,{method:'DELETE'});loadData()}
+function downloadPhoto(id){window.open(API+'/api/photos/'+id+'/full','_blank')}
+
+async function addSelectedToAlbum(){
+  if(!selected.size)return;
+  const name=prompt('Album name:');if(!name)return;
+  // Check if album exists
+  let album=albums.find(a=>a.name===name);
+  if(!album){const r=await api('/api/albums',{method:'POST',body:JSON.stringify({name})});if(r&&!r.error){albums.push(r);album=r}}
+  if(!album)return;
+  for(const id of selected){await api('/api/albums/'+album.id+'/photos/'+id,{method:'POST'})}
+  selected.clear();selectMode=false;document.getElementById('selectBar').classList.remove('active');loadData();
+}
+async function favoriteSelected(){for(const id of selected){const p=photos.find(x=>x.id===id);if(p)await api('/api/photos/'+id,{method:'PATCH',body:JSON.stringify({favorite:!p.favorite})})}selected.clear();selectMode=false;document.getElementById('selectBar').classList.remove('active');loadData()}
+async function deleteSelected(){if(!confirm('Delete '+selected.size+' photos?'))return;for(const id of selected)await api('/api/photos/'+id,{method:'DELETE'});selected.clear();selectMode=false;document.getElementById('selectBar').classList.remove('active');loadData()}
+
+async function createAlbumPrompt(){const name=prompt('Album name:');if(!name)return;await api('/api/albums',{method:'POST',body:JSON.stringify({name})});loadAlbums();renderTab()}
+
+function toggleUserMenu(){document.getElementById('userDropdown').classList.toggle('open')}
+document.addEventListener('click',e=>{if(!e.target.closest('.user-menu'))document.getElementById('userDropdown').classList.remove('open')});
+
+function showProfileModal(){if(!currentUser)return;document.getElementById('profileName').value=currentUser.display_name||'';document.getElementById('profileEmail').value=currentUser.email||'';document.getElementById('profileModal').classList.add('active')}
+function closeProfileModal(){document.getElementById('profileModal').classList.remove('active')}
+async function saveProfile(){await api('/api/auth/profile',{method:'PATCH',body:JSON.stringify({display_name:document.getElementById('profileName').value,email:document.getElementById('profileEmail').value})});closeProfileModal();checkAuth()}
+
+async function showAdminModal(){
+  document.getElementById('adminModal').classList.add('active');
+  const users=await api('/api/admin/users');if(!users)return;
+  let html='<table style="width:100%;font-size:.8rem;border-collapse:collapse"><tr style="color:var(--text2);font-size:.7rem"><th>User</th><th>Role</th><th>Photos</th><th>Storage</th><th>Actions</th></tr>';
+  users.forEach(u=>{html+='<tr style="border-bottom:1px solid var(--border)"><td>'+escHtml(u.username)+'</td><td>'+u.role+'</td><td>'+u.photo_count+'</td><td>'+u.storage_mb+'MB</td><td>'+(u.role==='user'?'<button class="nav-btn" style="font-size:.7rem" onclick="promoteUser('+u.id+')">Promote</button>':'<button class="nav-btn" style="font-size:.7rem" onclick="demoteUser('+u.id+')">Demote</button>')+'<button class="nav-btn" style="font-size:.7rem;color:var(--red)" onclick="deleteUser('+u.id+')">Delete</button></td></tr>'});
+  html+='</table>';
+  document.getElementById('adminContent').innerHTML=html;
+}
+function closeAdminModal(){document.getElementById('adminModal').classList.remove('active')}
+async function promoteUser(id){await api('/api/admin/users/'+id,{method:'PATCH',body:JSON.stringify({role:'admin'})});showAdminModal()}
+async function demoteUser(id){await api('/api/admin/users/'+id,{method:'PATCH',body:JSON.stringify({role:'user'})});showAdminModal()}
+async function deleteUser(id){if(!confirm('Delete this user and all their photos?'))return;await api('/api/admin/users/'+id,{method:'DELETE'});showAdminModal()}
+
+function escHtml(s){const d=document.createElement('div');d.textContent=s;return d.innerHTML}
+
+// Swipe support for lightbox
+let touchStartX=0;
+document.getElementById('lbImg').addEventListener('touchstart',e=>{touchStartX=e.touches[0].clientX},{passive:true});
+document.getElementById('lbImg').addEventListener('touchend',e=>{
+  const dx=e.changedTouches[0].clientX-touchStartX;
+  if(Math.abs(dx)>60){dx<0?lbNav(1):lbNav(-1)}
+},{passive:true});
+
+// Keyboard navigation
+document.addEventListener('keydown',e=>{
+  if(!document.getElementById('lightbox').classList.contains('active'))return;
+  if(e.key==='Escape')closeLightbox();
+  else if(e.key==='ArrowLeft')lbNav(-1);
+  else if(e.key==='ArrowRight')lbNav(1);
+});
+
+checkAuth();
+</script>
+</body>
+</html>
